@@ -2,13 +2,13 @@ import { motion } from 'framer-motion';
 import { Layers, RotateCcw } from 'lucide-react';
 
 const stepDescriptions = {
-  original: 'Input image as captured by camera',
+  original: 'Input image resized to 256 × 256',
   normals: 'Estimated pseudo-3D surface normal map',
   perspective: '3D rotation simulating different viewing angles',
   lighting: 'Surface-aware Lambertian lighting model',
   elastic: 'Elastic deformation simulating skin stretch',
   color: 'HSV-space color / white-balance augmentation',
-  augmented: 'Final augmented result for model training',
+  augmented: 'Final output of the illustrative transforms',
 };
 
 export default function AugmentationViewer({ augData, onRerun }) {

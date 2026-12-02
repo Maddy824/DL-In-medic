@@ -1,5 +1,6 @@
 import { useRef, useState, useCallback, useEffect } from 'react';
 import { Camera as CameraIcon, SwitchCamera, Aperture, Upload, X } from 'lucide-react';
+import { makeSampleImage } from '../utils/sampleImage';
 
 export default function Camera({ onCapture, onClear, preview, isAnalyzing }) {
   const videoRef = useRef(null);
@@ -173,6 +174,15 @@ export default function Camera({ onCapture, onClear, preview, isAnalyzing }) {
                 Upload
               </button>
             </div>
+            <button
+              onClick={() => {
+                stopCamera();
+                onCapture(makeSampleImage(), { sample: true });
+              }}
+              className="text-sm text-medical-400 hover:text-medical-300 transition-colors"
+            >
+              Try a synthetic sample
+            </button>
           </div>
         )}
       </div>

@@ -14,13 +14,7 @@ from fastapi.responses import JSONResponse
 from PIL import Image
 
 from augmentation import DermatologyAugmentor3D
-from model import (
-    SKIN_CLASSES,
-    NonFiniteInferenceError,
-    get_preprocessing_transform,
-    load_model,
-    predict,
-)
+from model_metadata import SKIN_CLASSES
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 # Allow multipart headers in addition to the file itself.
@@ -81,6 +75,15 @@ async def lifespan(app: FastAPI):
     app.state.transform = None
     app.state.augmentor = DermatologyAugmentor3D(severity="medium")
     if weights_path:
+        try:
+            from model import get_preprocessing_transform, load_model
+        except ModuleNotFoundError as exc:
+            if exc.name not in {"torch", "torchvision"}:
+                raise
+            raise RuntimeError(
+                "Classifier dependencies are missing. Install backend/requirements.txt "
+                "before configuring DERMSCREEN_WEIGHTS."
+            ) from exc
         app.state.model = load_model(weights_path, device="cpu")
         app.state.transform = get_preprocessing_transform()
     yield
@@ -155,6 +158,8 @@ async def analyze(file: Annotated[UploadFile, File()]):
     image = await read_upload_image(file)
     if app.state.model is None:
         return {"model_trained": False, "message": NO_MODEL_MESSAGE}
+
+    from model import NonFiniteInferenceError, predict
 
     start = time.perf_counter()
     try:

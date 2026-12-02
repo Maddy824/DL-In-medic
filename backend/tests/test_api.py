@@ -1,12 +1,16 @@
 import asyncio
 import base64
 import io
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
 import main
+import model
 from model import SKIN_CLASSES
 
 
@@ -15,7 +19,7 @@ def client(monkeypatch):
     def unexpected_load(*args, **kwargs):
         pytest.fail("The model must not be constructed without configured weights")
 
-    monkeypatch.setattr(main, "load_model", unexpected_load)
+    monkeypatch.setattr(model, "load_model", unexpected_load)
     with TestClient(main.app) as test_client:
         yield test_client
 
@@ -46,7 +50,7 @@ def test_analyze_without_weights(client, png_bytes, monkeypatch):
     def unexpected_predict(*args, **kwargs):
         pytest.fail("The untrained model must not run inference")
 
-    monkeypatch.setattr(main, "predict", unexpected_predict)
+    monkeypatch.setattr(model, "predict", unexpected_predict)
     response = client.post("/api/analyze", files={"file": ("image.png", png_bytes, "image/png")})
     assert response.status_code == 200
     assert response.json() == {"model_trained": False, "message": main.NO_MODEL_MESSAGE}
@@ -177,3 +181,47 @@ def test_decoded_image_size_limit(client, png_bytes, endpoint, monkeypatch):
     response = client.post(f"/api/{endpoint}", files={"file": ("image.png", png_bytes, "image/png")})
     assert response.status_code == 400
     assert "megapixel limit" in response.json()["detail"]
+
+
+def test_demo_never_imports_classifier_dependencies():
+    # The full test environment has torch installed; simulate a demo-only install
+    # in a fresh interpreter so earlier imports cannot hide a dependency.
+    script = """
+import importlib.abc
+import io
+import os
+import sys
+
+class NoClassifier(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname.split('.')[0] in {'torch', 'torchvision'}:
+            raise ModuleNotFoundError(fullname, name=fullname)
+
+sys.meta_path.insert(0, NoClassifier())
+from fastapi.testclient import TestClient
+from PIL import Image
+from main import app
+
+buffer = io.BytesIO()
+Image.new('RGB', (32, 32)).save(buffer, format='PNG')
+file = {'file': ('sample.png', buffer.getvalue(), 'image/png')}
+with TestClient(app) as client:
+    assert client.get('/api/health').json()['model_trained'] is False
+    assert len(client.get('/api/model-info').json()['classes']) == 7
+    assert client.post('/api/analyze', files=file).json()['model_trained'] is False
+    assert len(client.post('/api/augment', files=file).json()['steps']) == 7
+assert 'model' not in sys.modules
+
+# A configured checkpoint cannot silently fall back to demo-only mode.
+os.environ['DERMSCREEN_WEIGHTS'] = 'checkpoint.pt'
+try:
+    with TestClient(app):
+        raise AssertionError('Expected startup to fail')
+except RuntimeError as exc:
+    assert 'backend/requirements.txt' in str(exc)
+"""
+    completed = subprocess.run(
+        [sys.executable, "-c", script], cwd=Path(main.__file__).parent,
+        capture_output=True, text=True, timeout=30,
+    )
+    assert completed.returncode == 0, completed.stderr

@@ -13,27 +13,16 @@ DermScreen is an educational computer-vision project built around a 3D-aware ima
 
 ![System architecture](docs/architecture.svg)
 
-## Local setup
+## Local setup (demo only)
 
 Requirements: Python 3.10–3.13 (tested locally with Python 3.11.16) and Node.js 22.13+ within the 22 series, or Node.js 24+ with npm. CI is configured to test the backend on all four Python versions.
 
-Run the following from the repository root (substitute your supported Python interpreter if needed):
+Run the following from the repository root (substitute your supported Python interpreter if needed). The default demo does not need PyTorch, torchvision, a dataset, or trained weights:
 
 ```bash
 python3.11 -m venv .venv
 source .venv/bin/activate
-```
-
-On Linux, if you only need CPU PyTorch, optionally install its CPU builds first:
-
-```bash
-python -m pip install torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cpu
-```
-
-Then install the project dependencies:
-
-```bash
-python -m pip install -r backend/requirements.txt
+python -m pip install -r backend/requirements-demo.txt
 npm ci --prefix frontend
 ```
 
@@ -49,11 +38,23 @@ Start the backend and frontend in separate terminals, each from the repository r
 npm --prefix frontend run dev
 ```
 
-Open http://127.0.0.1:5173. Capture or upload an image, then try **View 3D Augmentation** or **3D Surface**. With no weights configured, the Results panel explains that no trained model is loaded. No ImageNet download is needed to run the demo.
+Open http://127.0.0.1:5173 and choose **Try a synthetic sample** to explore a geometric pattern without uploading a personal image. Select **View 3D Augmentation** to see the seven intermediate and final images, or **3D Surface** to rotate the simulated surface. The sample is not sent for classification. You can also capture or upload your own non-sensitive image; with no weights configured, the Results panel explains that no trained model is loaded. Visualization remains available independently of classification. No ImageNet download is needed to run the demo.
 
 The development proxy forwards `/api` to `127.0.0.1:8000`. The backend binds to loopback by default. CORS allows the Vite development origins on port 5173 (`localhost` and `127.0.0.1`); both image endpoints also reject requests with any other `Origin` header before reading the upload. Requests without an `Origin` header remain supported for local command-line use. This origin check is not authentication. Both image endpoints enforce a 10 MiB file limit, reject invalid image content, and limit decoded images to 25 megapixels. The multipart request limit also allows up to 64 KiB of overhead. Use non-sensitive images in this educational demo.
 
 ## Train your own classifier
+
+Training and inference with a checkpoint require the optional classifier dependencies. On Linux, for CPU-only training or inference, optionally install the CPU builds first:
+
+```bash
+.venv/bin/python -m pip install torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cpu
+```
+
+Then install the full backend dependencies in the same virtual environment:
+
+```bash
+.venv/bin/python -m pip install -r backend/requirements.txt
+```
 
 The training script expects a labeled dataset in torchvision ImageFolder format. To use HAM10000, obtain the images and metadata yourself from [Harvard Dataverse](https://doi.org/10.7910/DVN/DBW86T), subject to the dataset's own license and terms. The images and metadata are not included here.
 
@@ -132,7 +133,7 @@ Default response without weights:
 
 ## Tests and development
 
-From the repository root, after setup:
+From the repository root, after setup (the development requirements include the optional classifier dependencies for training tests):
 
 ```bash
 .venv/bin/python -m pip install -r backend/requirements-dev.txt
@@ -143,7 +144,7 @@ npm --prefix frontend test
 npm --prefix frontend run build
 ```
 
-Backend tests exercise the API without downloading weights, including origin checks, upload limits, invalid model scores, and one training step on a tiny synthetic ImageFolder dataset before loading the saved checkpoint. The frontend tests cover the Results panel in both trained and untrained modes, image selection and overlapping requests, augmentation errors, and camera stream cleanup using simulated media streams. The build produces static frontend assets in `frontend/dist/`; use the development setup above to run both services together.
+Backend tests exercise the API without downloading weights, including demo-only startup without classifier imports, origin checks, upload limits, invalid model scores, and one training step on a tiny synthetic ImageFolder dataset before loading the saved checkpoint. The frontend tests cover the synthetic sample, independent visualization actions, the Results panel in both trained and untrained modes, image selection and overlapping requests, augmentation errors, and camera stream cleanup using simulated media streams. The build produces static frontend assets in `frontend/dist/`; use the development setup above to run both services together.
 
 ## License and references
 

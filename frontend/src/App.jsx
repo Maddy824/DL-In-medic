@@ -26,6 +26,7 @@ const TABS = [
 export default function App() {
   const [activeTab, setActiveTab] = useState('scan');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isSample, setIsSample] = useState(false);
   const [result, setResult] = useState(null);
   const [augData, setAugData] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
@@ -68,15 +69,20 @@ export default function App() {
     setLastBlob(null);
     setPreviewUrl(null);
     setIsAnalyzing(false);
+    setIsSample(false);
   }, []);
 
-  const handleCapture = useCallback(async (blob) => {
+  const handleCapture = useCallback(async (blob, { sample = false } = {}) => {
     clearImage();
+    setIsSample(sample);
     selectedBlob.current = blob;
     setLastBlob(blob);
 
     const url = URL.createObjectURL(blob);
     setPreviewUrl(url);
+
+    // The geometric sample demonstrates transforms, not model classification.
+    if (sample) return;
 
     // Auto-analyze
     const request = ++analysisRequest.current;
@@ -181,7 +187,7 @@ export default function App() {
                 <Camera onCapture={handleCapture} onClear={clearImage} preview={previewUrl} isAnalyzing={isAnalyzing} />
 
                 {/* Action buttons */}
-                {lastBlob && result && (
+                {lastBlob && (
                   <div className="flex gap-2">
                     <button
                       onClick={handleAugment}
@@ -207,8 +213,17 @@ export default function App() {
                     {analysisError}
                   </div>
                 )}
+                {isSample && (
+                  <div role="status" className="glass-card p-5 w-full max-w-md">
+                    <h3 className="text-lg font-semibold text-white">Synthetic sample</h3>
+                    <p className="mt-2 text-sm text-white/60">
+                      Explore perspective, lighting and other transforms on this geometric pattern.
+                      It is not a medical image and is not classified.
+                    </p>
+                  </div>
+                )}
                 <Results result={result} />
-                {!result && !isAnalyzing && (
+                {!lastBlob && !isAnalyzing && (
                   <div className="text-center text-white/30 mt-8">
                     <Scan size={48} className="mx-auto mb-3 opacity-30" />
                     <p className="text-sm">Capture or upload an image to explore</p>

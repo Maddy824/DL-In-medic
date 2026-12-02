@@ -11,15 +11,8 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torchvision import models, transforms
 
-SKIN_CLASSES = [
-    "Actinic Keratosis",
-    "Basal Cell Carcinoma",
-    "Benign Keratosis",
-    "Dermatofibroma",
-    "Melanoma",
-    "Melanocytic Nevi",
-    "Vascular Lesion",
-]
+from model_metadata import SKIN_CLASSES
+
 
 class AttentionBlock(nn.Module):
     """Channel attention module for focusing on discriminative features."""

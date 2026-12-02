@@ -309,3 +309,41 @@ test('navigation releases the active camera and discards an unfinished frame', a
   await tab('Scan', () => button('Open Camera'));
   assert.equal(container.querySelector('img[alt=Captured]'), null);
 });
+
+test('the synthetic sample can be augmented without classification or a camera', async () => {
+  await click('Try a synthetic sample');
+  assert.match(container.textContent, /Synthetic sample/);
+  assert.match(container.textContent, /not a medical image and is not classified/);
+  assert.equal(requests.analyze.length, 0);
+  assert.equal(cameraRequests.length, 0);
+  assert.ok(button('3D Surface'));
+  const preview = container.querySelector('img[alt=Captured]').src;
+  assert.ok(resolveObjectURL(preview));
+  await click('View 3D Augmentation');
+  await until(() => button('Run 3D Augmentation'));
+  const file = requests.augment[0].file;
+  assert.equal(file.name, 'sample-pattern.png');
+  assert.equal(file.type, 'image/png');
+  assert.deepEqual([...new Uint8Array(await file.arrayBuffer()).slice(0, 8)],
+    [137, 80, 78, 71, 13, 10, 26, 10]);
+  await respond(requests.augment[0], augmentation('Sample augmentation'));
+  assert.match(container.textContent, /Sample augmentation/);
+  await tab('Scan', () => button('Clear image'));
+  await click('Clear image');
+  assert.equal(resolveObjectURL(preview), undefined);
+  await upload('own-image.png');
+  assert.equal(requests.analyze[0].file.name, 'own-image.png');
+  assert.doesNotMatch(container.textContent, /Synthetic sample/);
+});
+
+test('visualization actions remain available while classification is pending or fails', async () => {
+  await upload('image.png');
+  assert.ok(button('View 3D Augmentation'));
+  assert.ok(button('3D Surface'));
+  await respond(requests.analyze[0], { detail: 'Classification unavailable' }, 500);
+  assert.match(container.textContent, /Classification unavailable/);
+  await click('View 3D Augmentation');
+  await until(() => button('Run 3D Augmentation'));
+  await respond(requests.augment[0], augmentation('Independent augmentation'));
+  assert.match(container.textContent, /Independent augmentation/);
+});
