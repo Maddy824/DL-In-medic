@@ -4,6 +4,24 @@ DermScreen is an educational computer-vision project built around a 3D-aware ima
 
 **This is not a medical device. It has not been clinically validated, and no trained classifier weights ship with it.** By default, classification is disabled. You can still capture or upload images, explore the augmentation steps, and project an image onto a simulated 3D surface. Do not use this project to assess medical risk, diagnose conditions, or make treatment decisions.
 
+## Try the capture experiments
+
+![Capture map: brightness of a fictional pattern across viewing angles and light directions](frontend/demo/capture-map.png)
+
+- **No installation:** download or open [`frontend/demo/capture-map.html`](frontend/demo/capture-map.html) directly in a browser. Explore 25 precomputed captures of the built-in fictional geometric pattern. No server, classifier, network or personal images are needed.
+- **Workbench:** start the local app below, select the sample or capture/upload a non-sensitive image, then open **Workbench**. Adjust yaw, pitch, horizontal light angle, deformation and HSV colour; toggle or reset each stage. Compare the resized original with the transformed image and intermediate stages. Recipe v1 uses a fixed seed; identical recipe and input reproduce pixels within the same implementation and numerical-library environment.
+- **Capture Map:** open the tab without uploading anything. Select a yaw/light cell to compare its 128 × 128 image with the original, using mean grayscale intensity and grayscale standard deviation computed from 8-bit pixel values (0–255). The colour legend spans the observed range for the selected measurement. The live map additionally shows and can colour cells by experimental softmax scores only when a configured trained checkpoint loads. Synthetic inputs are out of domain; scores are not diagnoses, medical risk estimates or a robustness validation.
+
+Regenerate the bundled model-free demo from the real engine after installing the demo dependencies:
+
+```bash
+.venv/bin/python backend/build_capture_demo.py
+```
+
+The backend tests check the bundled images and measurements against a fresh sweep; the frontend tests exercise the standalone map with network access denied.
+
+The pseudo-surface normals normalize the 5×5 Sobel gain and 8-bit grayscale range, using an illustrative black-to-white relief depth of 8 pixels. Gentle gradients remain nearly front-facing, while steep edges retain directional shading. Both recipe and randomized 3D augmentation use the corrected normals, so regenerated images (including any prepared for training) generally retain more brightness on gently varying areas. Random controls and stages are unchanged. The bundled training script uses resize and normalization, not the 3D augmentor. This relief is illustrative, not measured skin geometry.
+
 ## What you can explore
 
 - **Augmentation pipeline:** gradient-based pseudo-surface normals, perspective warping with a 3D rotation and projection, Lambertian lighting, elastic deformation, and HSV color shifts. Each intermediate image is displayed separately.
@@ -114,7 +132,8 @@ An invalid, non-finite, or missing configured checkpoint fails startup rather th
 | `GET /api/health` | Service status and `model_trained` flag |
 | `GET /api/model-info` | Architecture, categories and `model_trained` flag |
 | `POST /api/analyze` | Validates the uploaded image; returns model status or experimental class scores |
-| `POST /api/augment` | Returns seven PNG data URIs and their display order and labels, with or without a model |
+| `POST /api/augment` | Returns seven PNG data URIs and their display order and labels, with or without a model. Optional multipart `recipe` JSON selects deterministic controls; omit it for random augmentation. |
+| `GET /api/capture-map` | Returns the synthetic yaw/light grid, recipes, PNG data URIs and grayscale measurements; includes experimental class scores only with a loaded checkpoint. |
 
 Both POST endpoints accept a multipart `file` field. For example, substitute a path to your own image:
 

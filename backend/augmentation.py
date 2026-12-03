@@ -4,14 +4,40 @@ Implements perspective warping, lighting simulation, and surface-aware transform
 to simulate different camera angles and conditions on skin lesions.
 """
 
+from typing import Literal
+
 import cv2
 import numpy as np
 from PIL import Image
+from pydantic import BaseModel, ConfigDict, Field
 from scipy.ndimage import gaussian_filter
+
+
+class AugmentationRecipe(BaseModel):
+    """Versioned, bounded controls for the reproducible workbench."""
+
+    model_config = ConfigDict(extra="forbid", strict=True, frozen=True, allow_inf_nan=False)
+    version: Literal[1] = 1
+    perspective: bool = True
+    lighting: bool = True
+    elastic: bool = True
+    color: bool = True
+    yaw: float = Field(default=20, ge=-45, le=45)
+    pitch: float = Field(default=0, ge=-45, le=45)
+    light_angle: float = Field(default=35, ge=-70, le=70)
+    deformation: float = Field(default=80, ge=0, le=160)
+    hue: float = Field(default=8, ge=-30, le=30)
+    saturation: float = Field(default=1, ge=0.5, le=1.5)
+    brightness: float = Field(default=1, ge=0.5, le=1.5)
+    seed: int = Field(default=42, ge=0, le=2**32 - 1)
 
 
 class SurfaceNormalEstimator:
     """Estimate pseudo-3D surface normals from a 2D skin image."""
+
+    # Illustrative height difference (in pixels) between black and white,
+    # not a physical skin-depth measurement.
+    RELIEF_DEPTH_PIXELS = 8.0
 
     @staticmethod
     def estimate(image_np):
@@ -22,9 +48,11 @@ class SurfaceNormalEstimator:
         gray = cv2.cvtColor(image_np, cv2.COLOR_RGB2GRAY).astype(np.float64)
         gray = gaussian_filter(gray, sigma=1.5)
 
-        # Compute gradients
-        dx = cv2.Sobel(gray, cv2.CV_64F, 1, 0, ksize=5)
-        dy = cv2.Sobel(gray, cv2.CV_64F, 0, 1, ksize=5)
+        # Convert the 5x5 Sobel gain (128 per unit slope) and 8-bit
+        # intensity range (255) to slopes of the illustrative height map.
+        scale = SurfaceNormalEstimator.RELIEF_DEPTH_PIXELS / (128 * 255)
+        dx = cv2.Sobel(gray, cv2.CV_64F, 1, 0, ksize=5, scale=scale)
+        dy = cv2.Sobel(gray, cv2.CV_64F, 0, 1, ksize=5, scale=scale)
 
         # Build normal map: (-dx, -dy, 1) normalized
         normals = np.zeros((*gray.shape, 3), dtype=np.float64)
@@ -148,12 +176,13 @@ class ElasticDeformation:
     """Simulate skin surface deformation (stretching, compression)."""
 
     @staticmethod
-    def apply(image_np, alpha=80, sigma=10):
+    def apply(image_np, alpha=80, sigma=10, rng=None):
         """Apply elastic deformation to simulate skin surface variation."""
         h, w = image_np.shape[:2]
 
-        dx = gaussian_filter(np.random.randn(h, w) * alpha, sigma)
-        dy = gaussian_filter(np.random.randn(h, w) * alpha, sigma)
+        noise = np.random.standard_normal if rng is None else rng.standard_normal
+        dx = gaussian_filter(noise((h, w)) * alpha, sigma)
+        dy = gaussian_filter(noise((h, w)) * alpha, sigma)
 
         x, y = np.meshgrid(np.arange(w), np.arange(h))
         map_x = (x + dx).astype(np.float32)
@@ -199,12 +228,14 @@ class DermatologyAugmentor3D:
         }
         self.params = severity_params.get(severity, severity_params["medium"])
 
-    def augment(self, image, return_steps=False):
+    def augment(self, image, return_steps=False, recipe=None):
         """
         Apply full 3D augmentation pipeline.
         image: PIL Image
         return_steps: if True, return intermediate augmentation steps
         """
+        if recipe is not None:
+            return self.apply_recipe(image, recipe, return_steps)
         img_np = np.array(image)
         steps = {"original": img_np.copy()}
 
@@ -243,4 +274,30 @@ class DermatologyAugmentor3D:
             step_images = {k: Image.fromarray(v) for k, v in steps.items()}
             return result, step_images
 
+        return result
+
+    def apply_recipe(self, image, recipe: AugmentationRecipe, return_steps=False):
+        """Use a local random generator; disabled stages are exact passthroughs."""
+        img = np.array(image.convert("RGB"))
+        steps = {"original": img.copy()}
+        normals = self.surface_estimator.estimate(img)
+        steps["normals"] = ((normals + 1) / 2 * 255).astype(np.uint8)
+        if recipe.perspective and (recipe.yaw or recipe.pitch):
+            img = self.perspective.apply(img, pitch=recipe.pitch, yaw=recipe.yaw)
+        steps["perspective"] = img.copy()
+        if recipe.lighting:
+            angle = np.radians(recipe.light_angle)
+            direction = np.array([np.sin(angle), 0, np.cos(angle)])
+            img = self.lighting.apply(img, self.surface_estimator.estimate(img), direction)
+        steps["lighting"] = img.copy()
+        if recipe.elastic and recipe.deformation:
+            img = self.elastic.apply(img, alpha=recipe.deformation,
+                                     rng=np.random.default_rng(recipe.seed))
+        steps["elastic"] = img.copy()
+        if recipe.color and (recipe.hue or recipe.saturation != 1 or recipe.brightness != 1):
+            img = self.color.apply(img, recipe.hue, recipe.saturation, recipe.brightness)
+        steps["color"] = img.copy()
+        result = Image.fromarray(img)
+        if return_steps:
+            return result, {name: Image.fromarray(value) for name, value in steps.items()}
         return result

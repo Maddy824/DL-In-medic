@@ -30,7 +30,7 @@ export default function AugmentationViewer({ augData, onRerun }) {
         {onRerun && (
           <button
             onClick={onRerun}
-            className="flex items-center gap-1.5 text-sm text-medical-400 hover:text-medical-300 transition-colors"
+            className="flex items-center gap-1.5 min-h-11 text-sm text-medical-400 hover:text-medical-300 transition-colors"
           >
             <RotateCcw size={14} />
             Re-augment
@@ -45,7 +45,7 @@ export default function AugmentationViewer({ augData, onRerun }) {
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: i * 0.07 }}
-            className="glass-card overflow-hidden group"
+            className="glass-card overflow-hidden group p-2 min-w-0"
           >
             <div className="aspect-square overflow-hidden">
               <img
@@ -55,10 +55,10 @@ export default function AugmentationViewer({ augData, onRerun }) {
               />
             </div>
             <div className="p-2">
-              <p className="text-xs font-semibold text-medical-300 truncate">
+              <p className="text-sm font-semibold text-medical-300">
                 {i + 1}. {step_labels[key]}
               </p>
-              <p className="text-[10px] text-white/40 mt-0.5 line-clamp-2">
+              <p className="text-sm text-white/80 mt-0.5">
                 {stepDescriptions[key]}
               </p>
             </div>

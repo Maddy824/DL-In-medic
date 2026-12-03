@@ -14,12 +14,16 @@ import Camera from './components/Camera';
 import Results from './components/Results';
 import ThreeDViewer from './components/ThreeDViewer';
 import AugmentationViewer from './components/AugmentationViewer';
+import RecipeWorkbench from './components/RecipeWorkbench';
+import CaptureMap from './components/CaptureMap';
 import { analyzeImage, augmentImage, healthCheck } from './utils/api';
 
 const TABS = [
   { id: 'scan', label: 'Scan', icon: Scan },
   { id: '3d', label: '3D View', icon: Box },
   { id: 'augment', label: 'Augmentation', icon: Brain },
+  { id: 'workbench', label: 'Workbench', icon: Brain },
+  { id: 'capture-map', label: 'Capture Map', icon: Activity },
   { id: 'about', label: 'About', icon: Info },
 ];
 
@@ -127,11 +131,11 @@ export default function App() {
               <h1 className="text-lg font-bold bg-gradient-to-r from-white to-medical-300 bg-clip-text text-transparent">
                 DermScreen AI
               </h1>
-              <p className="text-[10px] text-white/30 -mt-0.5">Educational Computer Vision</p>
+              <p className="text-xs text-white/80 -mt-0.5">Educational Computer Vision</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${
+            <div className={`flex items-center gap-1.5 px-2.5 py-2 rounded-full text-xs font-medium ${
               backendOnline
                 ? 'bg-green-500/10 text-green-400 border border-green-500/20'
                 : 'bg-red-500/10 text-red-400 border border-red-500/20'
@@ -145,7 +149,7 @@ export default function App() {
 
       {/* Tab bar */}
       <nav className="sticky top-[57px] z-40 bg-gray-950/60 backdrop-blur-xl border-b border-white/5">
-        <div className="max-w-5xl mx-auto px-4 flex gap-1">
+        <div className="max-w-5xl mx-auto px-4 flex flex-wrap gap-1">
           {TABS.map(tab => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -153,8 +157,8 @@ export default function App() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium transition-colors relative ${
-                  active ? 'text-medical-400' : 'text-white/40 hover:text-white/60'
+                className={`flex shrink-0 items-center gap-1.5 px-3 sm:px-4 py-2.5 min-h-11 text-sm font-medium transition-colors relative ${
+                  active ? 'text-medical-400' : 'text-white/80 hover:text-white'
                 }`}
               >
                 <Icon size={16} />
@@ -290,6 +294,17 @@ export default function App() {
             </motion.div>
           )}
 
+          {activeTab === 'workbench' && (
+            <motion.div key="workbench" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <RecipeWorkbench key={previewUrl} file={lastBlob} previewUrl={previewUrl} />
+            </motion.div>
+          )}
+          {activeTab === 'capture-map' && (
+            <motion.div key="capture-map" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <CaptureMap />
+            </motion.div>
+          )}
+
           {/* ── ABOUT TAB ── */}
           {activeTab === 'about' && (
             <motion.div
@@ -366,8 +381,8 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-white/5 py-4 text-center text-xs text-white/20">
-        DermScreen AI v1.0 — Educational computer vision, not a medical device
+      <footer className="border-t border-white/5 py-4 px-4 text-center text-sm text-white/80">
+        DermScreen AI v1.0. Educational computer vision, not a medical device
       </footer>
     </div>
   );

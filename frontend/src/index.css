@@ -64,3 +64,14 @@ canvas {
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.25); }
+
+/* Keep keyboard focus and selected text visible against the dark interface. */
+:where(button, a, select, input, summary):focus-visible {
+  outline: 3px solid #7dd3fc;
+  outline-offset: 2px;
+}
+
+::selection {
+  background: #7dd3fc;
+  color: #030712;
+}

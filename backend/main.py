@@ -8,12 +8,14 @@ import uuid
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from PIL import Image
+from pydantic import ValidationError
 
-from augmentation import DermatologyAugmentor3D
+from augmentation import AugmentationRecipe, DermatologyAugmentor3D
+from capture_conditions import capture_map
 from model_metadata import SKIN_CLASSES
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
@@ -176,10 +178,14 @@ async def analyze(file: Annotated[UploadFile, File()]):
 
 
 @app.post("/api/augment")
-async def augment(file: Annotated[UploadFile, File()]):
+async def augment(file: Annotated[UploadFile, File()], recipe: Annotated[str | None, Form()] = None):
     """Apply the augmentation pipeline independently of classification."""
     image = (await read_upload_image(file)).resize((256, 256))
-    augmented, steps = app.state.augmentor.augment(image, return_steps=True)
+    try:
+        controls = AugmentationRecipe.model_validate_json(recipe) if recipe is not None else None
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail="Invalid augmentation recipe") from exc
+    augmented, steps = app.state.augmentor.augment(image, return_steps=True, recipe=controls)
     step_images = {name: pil_to_base64(img) for name, img in steps.items()}
     step_images["augmented"] = pil_to_base64(augmented)
 
@@ -196,6 +202,21 @@ async def augment(file: Annotated[UploadFile, File()]):
             "augmented": "Final Augmented",
         },
     }
+
+
+@app.get("/api/capture-map")
+def get_capture_map():
+    if app.state.model is None:
+        return capture_map()
+    from model import NonFiniteInferenceError, predict
+
+    def classify(image):
+        return predict(app.state.model, image, transform=app.state.transform, device="cpu")
+
+    try:
+        return capture_map(classify)
+    except NonFiniteInferenceError as exc:
+        raise HTTPException(status_code=500, detail="Model produced non-finite class scores") from exc
 
 
 if __name__ == "__main__":

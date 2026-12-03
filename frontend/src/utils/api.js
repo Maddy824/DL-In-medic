@@ -17,11 +17,13 @@ export async function analyzeImage(file) {
   return res.json();
 }
 
-export async function augmentImage(file) {
+export async function augmentImage(file, recipe, signal) {
   const formData = new FormData();
   formData.append('file', file);
 
+  if (recipe) formData.append('recipe', JSON.stringify(recipe));
   const res = await fetch(`${API_BASE}/augment`, {
+    signal,
     method: 'POST',
     body: formData,
   });
@@ -55,4 +57,10 @@ export function blobFromDataUrl(dataUrl) {
   const arr = new Uint8Array(b64.length);
   for (let i = 0; i < b64.length; i++) arr[i] = b64.charCodeAt(i);
   return new Blob([arr], { type: mime });
+}
+
+export async function getCaptureMap(signal) {
+  const res = await fetch(`${API_BASE}/capture-map`, { signal });
+  if (!res.ok) throw new Error('Capture map failed. Is the backend running?');
+  return res.json();
 }

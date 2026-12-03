@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { resolveObjectURL } from 'node:buffer';
 import { after, afterEach, before, beforeEach, test } from 'node:test';
 import { Window } from 'happy-dom';
@@ -61,12 +62,12 @@ after(async () => {
 });
 
 beforeEach(async () => {
-  requests = { analyze: [], augment: [] };
+  requests = { analyze: [], augment: [], 'capture-map': [] };
   cameraRequests = [];
   globalThis.fetch = (url, options) => {
     if (url === '/api/health') return Promise.resolve(Response.json({ status: 'ok' }));
     const pending = deferred();
-    requests[url.split('/').at(-1)].push({ ...pending, file: options.body.get('file') });
+    requests[url.split('/').at(-1)].push({ ...pending, file: options?.body?.get('file'), recipe: options?.body?.get('recipe'), signal: options?.signal });
     return pending.promise;
   };
   Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: {
@@ -346,4 +347,59 @@ test('visualization actions remain available while classification is pending or 
   await until(() => button('Run 3D Augmentation'));
   await respond(requests.augment[0], augmentation('Independent augmentation'));
   assert.match(container.textContent, /Independent augmentation/);
+});
+
+
+test('workbench sends reproducible recipes and ignores superseded responses', async () => {
+  await click('Try a synthetic sample');
+  await tab('Workbench', () => container.querySelector('input[type=checkbox]'));
+  await until(() => requests.augment.length === 1);
+  const initial = JSON.parse(requests.augment[0].recipe);
+  assert.equal(initial.seed, 42);
+  assert.equal(initial.perspective, true);
+  await act(async () => container.querySelector('input[type=checkbox]').click());
+  await until(() => requests.augment.length === 2);
+  assert.equal(requests.augment[0].signal.aborted, true);
+  assert.equal(JSON.parse(requests.augment[1].recipe).perspective, false);
+  await respond(requests.augment[1], augmentation('Current recipe'));
+  await respond(requests.augment[0], augmentation('Obsolete recipe'));
+  assert.match(container.textContent, /Current recipe/);
+  assert.doesNotMatch(container.textContent, /Obsolete recipe/);
+  await click('Reset Viewing angle');
+  await until(() => requests.augment.length === 3);
+  assert.deepEqual(JSON.parse(requests.augment[2].recipe), initial);
+});
+
+test('capture map uses the synthetic sweep without an upload and selects cells', async () => {
+  await tab('Capture Map', () => requests['capture-map'].length === 1);
+  const html = readFileSync(new URL('../demo/capture-map.html', import.meta.url), 'utf8');
+  const data = JSON.parse(html.split('<script type="application/json" id="capture-data">')[1].split('</script>')[0]);
+  await respond(requests['capture-map'][0], data);
+  assert.equal(requests.analyze.length, 0);
+  assert.equal(requests.augment.length, 0);
+  assert.equal(container.querySelectorAll('td button').length, 25);
+  const first = container.querySelector('td button');
+  await act(async () => first.click());
+  assert.equal(first.getAttribute('aria-pressed'), 'true');
+  assert.equal(container.querySelector('img[alt="Selected transformed pattern"]').getAttribute('src'), data.cells[0].image);
+  assert.match(container.textContent, /No trained checkpoint loaded/);
+});
+
+test('capture map exposes checkpoint score metrics only when the API reports a loaded model', async () => {
+  await tab('Capture Map', () => requests['capture-map'].length === 1);
+  const html = readFileSync(new URL('../demo/capture-map.html', import.meta.url), 'utf8');
+  const data = JSON.parse(html.split('<script type="application/json" id="capture-data">')[1].split('</script>')[0]);
+  data.model_loaded = true;
+  data.cells.forEach((cell, i) => {
+    cell.classifier = { all_predictions: [{ class: 'Fixture class', probability: i / 100 }] };
+  });
+  await respond(requests['capture-map'][0], data);
+  const select = container.querySelector('select');
+  assert.ok([...select.options].some(option => option.value === 'score:Fixture class'));
+  await act(async () => {
+    select.value = 'score:Fixture class';
+    select.dispatchEvent(new browser.Event('change', { bubbles: true }));
+  });
+  assert.equal(container.querySelector('td button').textContent, '0.000');
+  assert.match(container.textContent, /not disease probabilities or diagnoses/i);
 });

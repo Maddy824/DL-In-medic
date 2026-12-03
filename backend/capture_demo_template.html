@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Capture conditions map | DermScreen</title>
+<style>
+:root{color-scheme:light dark;--page:#f4f6f3;--panel:#fff;--ink:#152a28;--muted:#4b625e;--line:#d5dfda;--accent:#087a6c;--selected:#054c43;--note:#e1ede8}
+@media(prefers-color-scheme:dark){:root{--page:#101b1a;--panel:#192725;--ink:#edf6ef;--muted:#b3c7bd;--line:#3b504b;--accent:#77d9c4;--selected:#a1f4df;--note:#213b34}}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}header,main,footer{max-width:1200px;margin:auto;padding-inline:clamp(16px,4vw,48px)}header{display:flex;justify-content:space-between;gap:16px;align-items:center;padding-block:24px;border-bottom:1px solid var(--line)}.brand{font-weight:800;letter-spacing:-.03em;font-size:20px}.edition{font-size:14px;color:var(--muted);text-align:right}.lead{padding-block:36px 24px}h1{font-size:clamp(32px,4.1vw,56px);line-height:1.04;letter-spacing:-.05em;margin:10px 0 14px;max-width:780px}p{margin:0}h2{font-size:21px;letter-spacing:-.025em;margin:0}h3{font-size:15px;margin:0}.lead p{max-width:720px;color:var(--muted)}.notice{background:var(--note);padding:12px 16px;border:1px solid var(--line);border-radius:8px;font-size:14px;margin-bottom:24px}.layout{display:grid;grid-template-columns:1.15fr 1fr;gap:20px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:clamp(15px,2.3vw,26px);min-width:0}.panel-head{display:flex;justify-content:space-between;gap:16px;align-items:baseline;flex-wrap:wrap;margin-bottom:20px}.tag{font-size:12px;color:var(--muted);font-weight:600}.controls label{font-size:14px;color:var(--muted);display:block;margin-bottom:5px}select{width:100%;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:9px;min-height:44px}.axis{text-align:center;font-size:14px;font-weight:600;margin-top:20px}.axis-note{color:var(--muted);font-size:14px;text-align:center;margin-bottom:5px}table{width:100%;table-layout:fixed;border-spacing:2px;text-align:center;font-variant-numeric:tabular-nums}th{font-size:12px;color:var(--muted);font-weight:600}td{padding:0}td button{width:100%;border:2px solid transparent;border-radius:6px;min-height:clamp(44px,4.4vw,58px);font:600 clamp(12px,1.4vw,15px)/1 system-ui,sans-serif;cursor:pointer;padding:8px 0;font-variant-numeric:tabular-nums;transition:box-shadow .12s}td button[aria-pressed=true]{border-color:var(--panel);outline:2px solid var(--selected);outline-offset:0;box-shadow:inset 0 0 0 1px currentColor}td button:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:3px}td button:hover{box-shadow:inset 0 0 0 2px currentColor}.scale{height:8px;background:linear-gradient(90deg,hsl(174 55% 28%),hsl(174 55% 78%));border-radius:6px;margin-top:14px}.scale-labels{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:4px;font-variant-numeric:tabular-nums}.explain{margin-top:15px;color:var(--muted);font-size:14px}.images{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}figure{margin:0;min-width:0}img{display:block;padding:8px;width:100%;aspect-ratio:1;object-fit:contain;image-rendering:pixelated;border-radius:8px;background:var(--page)}figcaption{font-size:14px;color:var(--muted);margin-top:6px}dl{margin:16px 0 0}dt{font-size:14px;color:var(--muted)}dd{margin:2px 0 0;font-size:22px;font-weight:700;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.measurement{padding:12px 0;border-top:1px solid var(--line)}.measurement small{font-size:12px;font-weight:400;letter-spacing:0;color:var(--muted)}.footnote{margin-top:20px;color:var(--muted);font-size:14px}footer{padding-block:24px 36px;color:var(--muted);font-size:14px}.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+::selection{background:var(--selected);color:var(--panel)}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.lead{padding-top:24px}header{padding-block:16px}.panel-head{margin-bottom:12px}}
+@media(max-width:420px){.panel{padding:12px}.panel-head{gap:8px}table{border-spacing:2px}th:first-child{width:44px}h1{overflow-wrap:break-word}.measurement dd{font-size:20px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="brand">DermScreen</div><div class="edition">Offline experiment<br>Fictional geometric sample</div></header>
+<main>
+<section class="lead"><h1>Explore how viewing angle and light change a fictional pattern</h1><p>Change the viewing angle and simulated light. Explore 25 precomputed images and compare how two simple grayscale measurements respond.</p></section>
+<p class="notice"><strong>Educational use only.</strong> This is not a medical device and has not been clinically validated. The pattern is fictional, not a medical image. These transforms are illustrative, not measured anatomy. No classifier is used; no diagnosis or medical risk estimates.</p>
+<div class="layout">
+<section class="panel" aria-labelledby="map-title">
+<div class="panel-head"><h2 id="map-title">Capture map</h2><span class="tag">5 × 5 sweep</span></div>
+<div class="controls"><label for="metric">Colour cells by measurement</label><select id="metric"><option value="mean_gray">Mean grayscale intensity</option><option value="gray_std">Grayscale standard deviation</option></select></div>
+<p class="axis">Viewing yaw (°)</p><p class="axis-note">Select any cell to inspect its image</p>
+<table><caption class="visually-hidden">Measured pixel values by horizontal light angle and viewing yaw, in degrees</caption><thead id="head"></thead><tbody id="grid"></tbody></table>
+<div class="scale" aria-hidden="true"></div><div class="scale-labels"><span id="low"></span><span id="high"></span></div>
+<p class="explain">Colour scale spans the observed minimum to maximum. Mean = average intensity; standard deviation = spread of intensities. Both use 8-bit grayscale values (0–255).</p>
+</section>
+<section class="panel" aria-labelledby="inspect-title">
+<div class="panel-head"><h2 id="inspect-title">Inspect capture</h2><span class="tag" id="index"></span></div>
+<h3 id="selection" aria-live="polite"></h3>
+<div class="images"><figure><img src="/* ORIGINAL_IMAGE */" id="original" alt="Original fictional geometric pattern"><figcaption>Original, 128 × 128</figcaption></figure><figure><img src="/* SELECTED_IMAGE */" id="transformed" alt="Selected transformed fictional pattern"><figcaption>Transformed, 128 × 128</figcaption></figure></div>
+<dl><div class="measurement"><dt>Mean grayscale intensity</dt><dd id="mean"></dd></div><div class="measurement"><dt>Grayscale standard deviation</dt><dd id="std"></dd></div></dl>
+<p class="footnote">Original to selected capture. Recipe v1 uses perspective and Lambertian lighting; deformation and colour are off. Light angle is measured from the forward direction in the horizontal plane.</p>
+</section>
+</div>
+</main>
+<footer>Precomputed by the Python augmentation engine using only the built-in synthetic sample. No uploads, camera, accounts, model weights or network required.</footer>
+<script type="application/json" id="capture-data">/* CAPTURE_DATA */</script>
+<script>
+'use strict';
+const data = JSON.parse(document.getElementById('capture-data').textContent);
+const byId = id => document.getElementById(id);
+const element = (name, text) => {const el = document.createElement(name); if(text !== undefined) el.textContent = text; return el;};
+const names = {mean_gray:'Mean grayscale intensity',gray_std:'Grayscale standard deviation'};
+const metric = byId('metric');
+const buttons = [];
+let selected = 12;
+const heading = element('tr');
+const lightHeader = element('th','Light °');lightHeader.scope='col';heading.append(lightHeader);
+for(const yaw of data.yaw_angles){const th=element('th',yaw);th.scope='col';heading.append(th);}
+byId('head').append(heading);
+for(const [row,light] of data.light_angles.entries()){
+  const tr=element('tr');const th=element('th',light);th.scope='row';tr.append(th);
+  for(const [col,yaw] of data.yaw_angles.entries()){
+    const i=row*data.yaw_angles.length+col;
+    const td=element('td');const button=element('button');button.type='button';
+    button.addEventListener('click',()=>select(i));
+    button.addEventListener('keydown',event=>{
+      const next={ArrowLeft:col>0?i-1:i,ArrowRight:col<data.yaw_angles.length-1?i+1:i,ArrowUp:row>0?i-data.yaw_angles.length:i,ArrowDown:row<data.light_angles.length-1?i+data.yaw_angles.length:i}[event.key];
+      if(next!==undefined){event.preventDefault();buttons[next].focus();select(next);}
+    });
+    td.append(button);tr.append(td);buttons.push(button);
+  }
+  byId('grid').append(tr);
+}
+byId('original').src=data.original;
+function select(i){
+  selected=i;const cell=data.cells[i];
+  buttons.forEach((button,j)=>button.setAttribute('aria-pressed',String(i===j)));
+  byId('index').textContent=`${i+1} of ${data.cells.length}`;
+  byId('selection').textContent=`Yaw ${cell.recipe.yaw}°, light ${cell.recipe.light_angle}°`;
+  byId('transformed').src=cell.image;
+  byId('mean').textContent=`${data.original_measurements.mean_gray.toFixed(2)} to ${cell.measurements.mean_gray.toFixed(2)}`;
+  byId('std').textContent=`${data.original_measurements.gray_std.toFixed(2)} to ${cell.measurements.gray_std.toFixed(2)}`;
+}
+function paint(){
+  const key=metric.value;const values=data.cells.map(cell=>cell.measurements[key]);
+  const min=Math.min(...values),max=Math.max(...values);
+  byId('low').textContent=`Low: ${min.toFixed(2)}`;byId('high').textContent=`High: ${max.toFixed(2)}`;
+  buttons.forEach((button,i)=>{
+    const v=values[i];const shade=Math.round(28+(max===min ? .5 :(v-min)/(max-min))*50);const recipe=data.cells[i].recipe;
+    button.textContent=v.toFixed(1);button.style.background=`hsl(174 55% ${shade}%)`;button.style.color=shade>32?'#000':'#fff';
+    button.setAttribute('aria-label',`Yaw ${recipe.yaw}°, light ${recipe.light_angle}°, ${names[key]} ${v.toFixed(2)}`);
+  });select(selected);
+}
+metric.addEventListener('change',paint);paint();
+</script>
+</body>
+</html>
