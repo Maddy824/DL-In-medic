@@ -18,7 +18,7 @@ Regenerate the bundled model-free demo from the real engine after installing the
 .venv/bin/python backend/build_capture_demo.py
 ```
 
-The backend tests check the bundled images and measurements against a fresh sweep; the frontend tests exercise the standalone map with network access denied.
+The backend tests check the bundled template and recipes exactly and compare decoded images and measurements against a fresh sweep with small absolute tolerances for platform-dependent numerical rounding; the frontend tests exercise the standalone map with network access denied.
 
 The pseudo-surface normals normalize the 5×5 Sobel gain and 8-bit grayscale range, using an illustrative black-to-white relief depth of 8 pixels. Gentle gradients remain nearly front-facing, while steep edges retain directional shading. Both recipe and randomized 3D augmentation use the corrected normals, so regenerated images (including any prepared for training) generally retain more brightness on gently varying areas. Random controls and stages are unchanged. The bundled training script uses resize and normalization, not the 3D augmentor. This relief is illustrative, not measured skin geometry.
 
